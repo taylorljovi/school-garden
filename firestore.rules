@@ -45,6 +45,30 @@ service cloud.firestore {
         && d.atHome is bool;
     }
 
+    function isText(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function isMinutes(v) { return v is int && v > 0 && v <= 600; }
+
+    function validPlanItem(name, id) {
+      let d = request.resource.data;
+      return (name == 'settings' && id == 'main'
+          && isDate(d.startDate) && isDate(d.endDate) && d.hoursGoals is map)
+        || (name == 'dailyBlocks'
+          && isText(d.subject, 60) && isMinutes(d.minutes) && d.weekdays is list)
+        || (name == 'weeks'
+          && isDate(d.startDate) && isDate(d.endDate) && d.topics is map)
+        || (name == 'daysOff' && isDate(d.date))
+        || (name == 'events'
+          && isDate(d.date) && isText(d.title, 300) && d.replacesRegularLessons is bool)
+        || (name == 'customLessons'
+          && isDate(d.date) && isText(d.subject, 60) && isText(d.title, 300) && isMinutes(d.minutes))
+        || (name == 'overrides'
+          && isDate(d.date) && isText(d.blockId, 100) && d.hidden is bool)
+        || (name == 'links'
+          && isText(d.subject, 60) && isText(d.title, 300) && d.needsGrownUp is bool
+          && d.url is string && d.url.matches('https://.+'))
+        || (name == 'projects' && id in ['garden', 'burgerLab'] && isText(d.title, 300));
+    }
+
     function isPlanCollection(name) {
       return name in ['settings', 'dailyBlocks', 'weeks', 'daysOff', 'events',
         'customLessons', 'overrides', 'links', 'projects'];
@@ -93,7 +117,8 @@ service cloud.firestore {
     // ---- The plan: the family reads, parents change ----
     match /{collection}/{id} {
       allow read: if isPlanCollection(collection) && isMember();
-      allow write: if isPlanCollection(collection) && hasRole('parent');
+      allow create, update: if hasRole('parent') && validPlanItem(collection, id);
+      allow delete: if isPlanCollection(collection) && hasRole('parent');
     }
 
     // Anything not listed above is denied.

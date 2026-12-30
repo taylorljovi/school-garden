@@ -1,7 +1,9 @@
 import { signOut } from 'firebase/auth'
+import type { Firestore } from 'firebase/firestore'
 import type { ReactNode } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router'
 import { backend, type Backend } from './firebase'
+import { Parents } from './parents/Parents'
 import { SignIn } from './SignIn'
 import { useSession, type Role } from './useSession'
 
@@ -67,11 +69,17 @@ function Gate({ backend }: { backend: Backend }) {
         </Message>
       )
     case 'member':
-      return <Site role={session.role} onSignOut={leave} />
+      return <Site role={session.role} db={backend.db} onSignOut={leave} />
   }
 }
 
-function Site({ role, onSignOut }: { role: Role; onSignOut: () => void }) {
+interface SiteProps {
+  role: Role
+  db: Firestore
+  onSignOut: () => void
+}
+
+function Site({ role, db, onSignOut }: SiteProps) {
   function confirmSignOut() {
     // The iPad is meant to stay signed in, so a stray tap should not sign it out.
     const ok = role === 'parent' || window.confirm('Sign out? A grown-up must sign in again.')
@@ -100,17 +108,7 @@ function Site({ role, onSignOut }: { role: Role; onSignOut: () => void }) {
               </>
             }
           />
-          {role === 'parent' && (
-            <Route
-              path="/parents"
-              element={
-                <>
-                  <h1>Parents</h1>
-                  <p>Only parent logins can open this page. The tools come in a later stage.</p>
-                </>
-              }
-            />
-          )}
+          {role === 'parent' && <Route path="/parents" element={<Parents db={db} />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
