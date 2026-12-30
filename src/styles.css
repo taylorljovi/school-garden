@@ -150,6 +150,64 @@ input {
   color: var(--ink);
 }
 
+.header-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.read-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+/* It looks small, but this keeps the area to tap 46px tall. */
+.read-switch::after {
+  position: absolute;
+  inset: 50% -0.5rem auto;
+  height: 46px;
+  content: '';
+  transform: translateY(-30%);
+}
+
+.switch-track {
+  width: 30px;
+  height: 18px;
+  padding: 2px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+}
+
+.switch-track::before {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  content: '';
+}
+
+.read-switch[aria-checked='true'] .switch-track {
+  background: #ffffff;
+}
+
+.read-switch[aria-checked='true'] .switch-track::before {
+  margin-left: 12px;
+  background: var(--pink);
+}
+
 .page {
   display: grid;
   gap: 1rem;
@@ -355,8 +413,8 @@ select {
 
 .lesson {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
+  grid-template-columns: auto 1fr auto;
+  align-content: space-between;
   gap: 1rem;
   padding: 1.25rem;
   border-radius: var(--radius-card);
@@ -391,8 +449,37 @@ select {
   color: var(--subject);
 }
 
+.chevron {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--page);
+  cursor: pointer;
+}
+
+.chevron path {
+  fill: none;
+  stroke: var(--subject);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chevron svg {
+  transition: transform 0.2s;
+}
+
+.chevron[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
 .help {
-  margin-top: 0.5rem;
+  grid-column: 1 / -1;
   padding: 0.75rem;
   border-radius: 14px;
   background: var(--page);

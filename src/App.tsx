@@ -6,6 +6,7 @@ import type { Member } from './live/useDayRecords'
 import { usePlan, type LivePlan } from './live/usePlan'
 import { useToday } from './live/useToday'
 import { Calendar } from './pages/Calendar'
+import { ReadSwitch } from './pages/ReadButton'
 import { SubjectPage, Subjects } from './pages/Subjects'
 import { Today } from './pages/Today'
 import { Parents } from './parents/Parents'
@@ -111,9 +112,12 @@ function Site({ member, onSignOut }: SiteProps) {
           <NavLink to="/subjects">Subjects</NavLink>
           {role === 'parent' && <NavLink to="/parents">Parents</NavLink>}
         </nav>
-        <button type="button" className="button button-light" onClick={confirmSignOut}>
-          Sign out
-        </button>
+        <div className="header-side">
+          <button type="button" className="button button-light" onClick={confirmSignOut}>
+            Sign out
+          </button>
+          <ReadSwitch />
+        </div>
       </header>
       <PageFrame>
         <Routes>

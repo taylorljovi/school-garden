@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useDone, useNote, type Member } from '../live/useDayRecords'
 import { addDays, dayName } from '../plan/dates'
@@ -6,7 +6,7 @@ import { nextSchoolDay, openingDay, planForDay } from '../plan/schedule'
 import { colorFor } from '../plan/subjects'
 import type { DateText, Lesson, Plan, PlanEvent } from '../plan/types'
 import { GardenStrip } from './GardenStrip'
-import { ReadButton, useVoice } from './ReadButton'
+import { ReadButton, useReader } from './ReadButton'
 
 interface Props {
   plan: Plan
@@ -90,12 +90,15 @@ interface LessonCardProps {
 }
 
 function LessonCard({ lesson, help, done, onToggle }: LessonCardProps) {
-  const voice = useVoice()
+  const reader = useReader()
   const [reading, setReading] = useState(false)
   const title = lesson.title === lesson.subject ? '' : lesson.title
   const spoken = [lesson.subject, title, help].filter(Boolean).join('. ')
-  // The words show while they are read, or all the time when speech is unavailable.
-  const showHelp = help && (reading || !voice)
+  // With reading on, the words show while they are read. Otherwise a chevron opens them.
+  const [open, setOpen] = useState(false)
+  const helpId = useId()
+  const hasChevron = !reader && help !== ''
+  const showHelp = help !== '' && (reader ? reading : open)
 
   return (
     <li className="lesson" style={{ '--subject': colorFor(lesson.subject) } as CSSProperties}>
@@ -106,8 +109,24 @@ function LessonCard({ lesson, help, done, onToggle }: LessonCardProps) {
       <div className="lesson-words">
         <h2>{lesson.subject}</h2>
         {title && <p>{title}</p>}
-        {showHelp && <p className="help">{help}</p>}
       </div>
+      {hasChevron && (
+        <button
+          type="button"
+          className="chevron"
+          aria-expanded={open}
+          aria-controls={helpId}
+          onClick={() => setOpen(!open)}
+        >
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+            <path d="M5 9l7 7 7-7" />
+          </svg>
+          <span className="sr-only">What to do: {lesson.subject}</span>
+        </button>
+      )}
+      <p id={helpId} className="help" hidden={!showHelp}>
+        {help}
+      </p>
       <div className="button-row">
         <ReadButton about={lesson.subject} text={spoken} onReading={setReading} />
         {onToggle ? (
