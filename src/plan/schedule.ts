@@ -67,7 +67,7 @@ export function planForDay(plan: Plan, date: DateText): DayPlan {
   const custom = plan.customLessons
     .filter((lesson) => lesson.date === date)
     .map(
-      ({ id, order, subject, title, minutes, instruction }): Lesson => ({
+      ({ id, order, subject, title, minutes, instruction, carriedFrom }): Lesson => ({
         id,
         order,
         subject,
@@ -75,6 +75,7 @@ export function planForDay(plan: Plan, date: DateText): DayPlan {
         minutes,
         instruction,
         source: 'custom',
+        ...(carriedFrom && { carriedFrom }),
       }),
     )
 
@@ -100,6 +101,13 @@ export function schoolDays(plan: Plan): DateText[] {
 /** The first school day after this date, or null when the plan is over. */
 export function nextSchoolDay(plan: Plan, after: DateText): DateText | null {
   return schoolDays(plan).find((date) => date > after) ?? null
+}
+
+/** The next day with regular lessons, so unfinished work never lands on a trip. */
+export function nextLessonDay(plan: Plan, after: DateText): DateText | null {
+  const free = (date: DateText) =>
+    !plan.events.some((event) => event.replacesRegularLessons && covers(event, date))
+  return schoolDays(plan).find((date) => date > after && free(date)) ?? null
 }
 
 /** The day the home page opens on: today, or the first day if school has not started. */

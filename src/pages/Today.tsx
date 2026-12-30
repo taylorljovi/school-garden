@@ -1,8 +1,9 @@
 import { useId, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { shiftLessons } from '../parents/save'
 import { useDone, useNote, type Member } from '../live/useDayRecords'
-import { addDays, dayName } from '../plan/dates'
-import { nextSchoolDay, openingDay, planForDay } from '../plan/schedule'
+import { addDays, dayName, shortDate } from '../plan/dates'
+import { nextLessonDay, nextSchoolDay, openingDay, planForDay } from '../plan/schedule'
 import { colorFor } from '../plan/subjects'
 import type { DateText, Lesson, Plan, PlanEvent } from '../plan/types'
 import { GardenStrip } from './GardenStrip'
@@ -17,10 +18,38 @@ interface Props {
 
 export function Today({ plan, today, date, member }: Props) {
   const day = planForDay(plan, date)
-  const { done, toggle, failed } = useDone(member, date)
+  const { done, toggle, failed, canMark } = useDone(member, date)
+  const [message, setMessage] = useState('')
   const opening = openingDay(plan, today)
   const beforeStart = today < plan.settings.startDate && date === opening
-  const noLessons = !day.isSchoolDay && day.events.length === 0
+  const isParent = member.role === 'parent'
+  const noSchool = !day.isSchoolDay && day.events.length === 0 && day.lessons.length === 0
+
+  // Extras from earlier days sit in their own section. They are a choice, not a must.
+  const regular = day.lessons.filter((lesson) => !lesson.carriedFrom)
+  const grabs = day.lessons.filter((lesson) => lesson.carriedFrom)
+  const unfinished = day.lessons.filter((lesson) => !done.has(lesson.id))
+  const planted = day.lessons.filter((lesson) => !lesson.carriedFrom || done.has(lesson.id))
+  const nextDay = isParent ? nextLessonDay(plan, date) : null
+
+  async function shift(lessons: Lesson[]) {
+    if (!nextDay) return
+    const problem = await shiftLessons(member.db, plan, lessons, date, nextDay)
+    setMessage(problem ?? `Shifted to ${dayName(nextDay)}.`)
+  }
+
+  const card = (lesson: Lesson) => (
+    <LessonCard
+      key={lesson.id}
+      lesson={lesson}
+      help={lessonHelp(lesson, day.week?.timesTable ?? '')}
+      done={done.has(lesson.id)}
+      doneWord={isParent ? 'Done' : 'I did it'}
+      onToggle={canMark ? () => toggle(lesson) : null}
+      shiftTo={nextDay && !done.has(lesson.id) ? shortDate(nextDay) : null}
+      onShift={() => void shift([lesson])}
+    />
+  )
 
   return (
     <>
@@ -41,14 +70,23 @@ export function Today({ plan, today, date, member }: Props) {
         </p>
       )}
 
-      {day.lessons.length > 0 && <GardenStrip lessons={day.lessons} done={done} />}
+      {isParent && (
+        <p className="day-tag">
+          <Link to={`/parents/day/${date}`}>Change this day</Link>
+        </p>
+      )}
+      {isParent && !canMark && day.lessons.length > 0 && (
+        <p className="day-tag">You can mark lessons here after she marks her first one.</p>
+      )}
+
+      {planted.length > 0 && <GardenStrip lessons={planted} done={done} />}
       {failed && (
         <p className="form-error" role="alert">
           That did not save. Ask a grown-up to check the internet.
         </p>
       )}
 
-      {noLessons && (
+      {noSchool && (
         <NoSchool
           title={date === today ? 'No school today' : 'No school this day'}
           reason={day.dayOff?.reason ?? ''}
@@ -58,18 +96,19 @@ export function Today({ plan, today, date, member }: Props) {
       {day.events.map((event) => (
         <EventCard key={event.id} event={event} />
       ))}
-      {day.lessons.length > 0 && (
-        <ul className="lessons">
-          {day.lessons.map((lesson) => (
-            <LessonCard
-              key={lesson.id}
-              lesson={lesson}
-              help={lessonHelp(lesson, day.week?.timesTable ?? '')}
-              done={done.has(lesson.id)}
-              onToggle={member.role === 'student' ? () => toggle(lesson.id) : null}
-            />
-          ))}
-        </ul>
+      {regular.length > 0 && <ul className="lessons">{regular.map(card)}</ul>}
+      {isParent && nextDay && unfinished.length > 0 && (
+        <button type="button" className="button button-quiet shift-all" onClick={() => void shift(unfinished)}>
+          Shift everything unfinished to {dayName(nextDay)}
+        </button>
+      )}
+      {isParent && <p role="status">{message}</p>}
+      {grabs.length > 0 && (
+        <section className="grab">
+          <h2>Previous tasks to grab from</h2>
+          <p>Pick any you like.</p>
+          <ul className="lessons">{grabs.map(card)}</ul>
+        </section>
       )}
       <Note member={member} date={date} />
     </>
@@ -85,11 +124,16 @@ interface LessonCardProps {
   lesson: Lesson
   help: string
   done: boolean
-  /** Null for parents, who see her marks but do not make them here. */
+  doneWord: string
+  /** Null for parents until she has made her first mark. */
   onToggle: (() => void) | null
+  /** The day a parent can shift this to, or null. */
+  shiftTo: string | null
+  onShift: () => void
 }
 
-function LessonCard({ lesson, help, done, onToggle }: LessonCardProps) {
+function LessonCard(props: LessonCardProps) {
+  const { lesson, help, done, doneWord, onToggle, shiftTo, onShift } = props
   const reader = useReader()
   const [reading, setReading] = useState(false)
   const title = lesson.title === lesson.subject ? '' : lesson.title
@@ -129,18 +173,23 @@ function LessonCard({ lesson, help, done, onToggle }: LessonCardProps) {
       </p>
       <div className="button-row">
         <ReadButton about={lesson.subject} text={spoken} onReading={setReading} />
-        {onToggle ? (
+        {onToggle && (
           <button
             type="button"
             className="button done-button"
             aria-pressed={done}
             onClick={onToggle}
           >
-            {done && <span aria-hidden="true">✓ </span>}I did it
+            {done && <span aria-hidden="true">✓ </span>}
+            {doneWord}
             <span className="sr-only">: {lesson.subject}</span>
           </button>
-        ) : (
-          done && <p className="done-mark">✓ Done</p>
+        )}
+        {shiftTo && (
+          <button type="button" className="button button-quiet" onClick={onShift}>
+            Shift to {shiftTo}
+            <span className="sr-only">: {lesson.subject}</span>
+          </button>
         )}
       </div>
     </li>

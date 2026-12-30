@@ -3,7 +3,9 @@ import {
   doc,
   getDocFromServer,
   getDocsFromServer,
+  Timestamp,
   writeBatch,
+  type DocumentReference,
   type Firestore,
 } from 'firebase/firestore'
 import { PLAN_LISTS, type CheckResult, type PlanList } from './validate'
@@ -21,17 +23,56 @@ export async function countSaved(db: Firestore): Promise<Record<PlanList, number
   return Object.fromEntries(counts) as Record<PlanList, number>
 }
 
-/** Reads the saved plan in the same shape as an import file. Null when nothing is saved. */
-export async function readSavedPlan(db: Firestore): Promise<Record<string, unknown> | null> {
+const RECORD_LISTS = ['completions', 'journal', 'hoursLog'] as const
+
+/** Times become text, so the file can be read by anyone. */
+function plain(data: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(data).map(([key, value]) => [
+      key,
+      value instanceof Timestamp ? value.toDate().toISOString() : value,
+    ]),
+  )
+}
+
+/** Everything in one group: the plan in import-file shape, then the family records. */
+export async function readBackup(db: Firestore): Promise<Record<string, unknown>> {
   const settings = await getDocFromServer(doc(db, 'settings', 'main'))
-  if (!settings.exists()) return null
   const lists = await Promise.all(
-    PLAN_LISTS.map(async (list) => {
+    [...PLAN_LISTS, ...RECORD_LISTS].map(async (list) => {
       const saved = await getDocsFromServer(collection(db, list))
-      return [list, saved.docs.map((entry) => ({ ...entry.data(), id: entry.id }))]
+      return [list, saved.docs.map((entry) => ({ ...plain(entry.data()), id: entry.id }))]
     }),
   )
-  return { settings: settings.data(), ...Object.fromEntries(lists) }
+  return {
+    ...(settings.exists() && { settings: settings.data() }),
+    ...Object.fromEntries(lists),
+  }
+}
+
+/**
+ * Removes the plan only. Done marks, journal, hours and roles are not named here,
+ * and plant heights are kept because they are family records too.
+ */
+export async function removePlan(db: Firestore): Promise<void> {
+  const gone: DocumentReference[] = [doc(db, 'settings', 'main')]
+  const batches = [writeBatch(db)]
+  for (const list of PLAN_LISTS) {
+    const saved = await getDocsFromServer(collection(db, list))
+    for (const entry of saved.docs) {
+      const heights: unknown = entry.data().heights
+      if (list === 'projects' && Object.keys(heights ?? {}).length > 0) {
+        batches[0]?.set(entry.ref, { title: 'My garden', content: {}, heights })
+      } else {
+        gone.push(entry.ref)
+      }
+    }
+  }
+  gone.forEach((ref, index) => {
+    if (index > 0 && index % (MAX_CHANGES - 10) === 0) batches.push(writeBatch(db))
+    batches.at(-1)?.delete(ref)
+  })
+  for (const batch of batches) await batch.commit()
 }
 
 /**

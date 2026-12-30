@@ -298,6 +298,7 @@ export function checkPlan(raw: unknown): CheckResult {
       title: r.text('title'),
       minutes: r.whole('minutes', 1, 600),
       instruction: r.text('instruction', ''),
+      ...(r.has('carriedFrom') && { carriedFrom: r.date('carriedFrom') }),
     })),
     overrides: readList(
       'overrides',

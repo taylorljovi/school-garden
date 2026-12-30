@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { samplePlan } from './sample'
-import { isSchoolDay, nextSchoolDay, openingDay, planForDay, schoolDays } from './schedule'
+import { isSchoolDay, nextLessonDay, nextSchoolDay, openingDay, planForDay, schoolDays } from './schedule'
 import { summarize } from './summary'
 import type { Plan } from './types'
 import { checkPlan } from './validate'
@@ -92,6 +92,25 @@ describe('lessons for a day', () => {
     const plan = build({ customLessons })
     expect(titles(plan, '2031-03-12')).toEqual(['Added'])
     expect(titles(plan, '2031-03-04')).toEqual(['First', 'Sample topic A'])
+  })
+})
+
+describe('unfinished lessons', () => {
+  it('shifts past trips, weekends and days off', () => {
+    const plan = build()
+    expect(nextLessonDay(plan, '2031-03-05')).toBe('2031-03-07')
+    expect(nextLessonDay(plan, '2031-03-11')).toBe('2031-03-13') // the 12th is a trip
+    expect(nextLessonDay(plan, '2031-03-14')).toBe('2031-03-20')
+    expect(nextLessonDay(plan, '2031-03-21')).toBeNull()
+  })
+
+  it('remembers which day a shifted lesson came from', () => {
+    const customLessons = [
+      { id: 'c1', date: '2031-03-07', subject: 'Math', title: 'Left over', minutes: 10, carriedFrom: '2031-03-05' },
+    ]
+    const lessons = planForDay(build({ customLessons }), '2031-03-07').lessons
+    expect(lessons.filter((lesson) => lesson.carriedFrom === '2031-03-05')).toHaveLength(1)
+    expect(lessons.filter((lesson) => !lesson.carriedFrom)).toHaveLength(2)
   })
 })
 

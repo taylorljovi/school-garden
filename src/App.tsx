@@ -121,7 +121,9 @@ function Site({ member, onSignOut }: SiteProps) {
       </header>
       <PageFrame>
         <Routes>
-          {role === 'parent' && <Route path="/parents" element={<Parents db={db} />} />}
+          {role === 'parent' && (
+            <Route path="/parents/*" element={<Parents live={live} member={member} />} />
+          )}
           <Route path="*" element={<PlanPages live={live} member={member} />} />
         </Routes>
       </PageFrame>

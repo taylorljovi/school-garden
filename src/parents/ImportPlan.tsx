@@ -3,6 +3,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { longDate } from '../plan/dates'
 import { countSaved, PlanTooBigError, savePlan } from '../plan/store'
 import { summarize } from '../plan/summary'
+import { BackupButton } from './Backup'
 import { checkPlan, type CheckResult, type PlanList } from '../plan/validate'
 
 const LIST_NAMES: Record<PlanList, string> = {
@@ -25,7 +26,7 @@ type State =
   | { step: 'busy'; text: string }
   | { step: 'done' }
 
-export function ImportPlan({ db, onImported }: { db: Firestore; onImported: () => void }) {
+export function ImportPlan({ db }: { db: Firestore }) {
   const [state, setState] = useState<State>({ step: 'choose' })
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -63,7 +64,6 @@ export function ImportPlan({ db, onImported }: { db: Firestore; onImported: () =
     try {
       await savePlan(db, review.checked)
       setState({ step: 'done' })
-      onImported()
     } catch (problem) {
       const error =
         problem instanceof PlanTooBigError
@@ -106,7 +106,7 @@ export function ImportPlan({ db, onImported }: { db: Firestore; onImported: () =
             </ul>
           </>
         )}
-        {state.step === 'review' && <Review checked={state.checked} saved={state.saved} />}
+        {state.step === 'review' && <Review db={db} checked={state.checked} saved={state.saved} />}
         {state.step === 'review' && state.error && <p className="form-error">{state.error}</p>}
       </div>
       {state.step === 'review' ? (
@@ -129,7 +129,13 @@ export function ImportPlan({ db, onImported }: { db: Firestore; onImported: () =
   )
 }
 
-function Review({ checked, saved }: { checked: CheckResult; saved: Record<PlanList, number> }) {
+interface ReviewProps {
+  db: Firestore
+  checked: CheckResult
+  saved: Record<PlanList, number>
+}
+
+function Review({ db, checked, saved }: ReviewProps) {
   const { plan, included, notes } = checked
   if (!plan) return null
   const summary = summarize(plan)
@@ -187,6 +193,12 @@ function Review({ checked, saved }: { checked: CheckResult; saved: Record<PlanLi
         The site title, dates and hours goals will be saved too. Done marks, journal notes and
         logged hours are never changed.
       </p>
+      {replacing && (
+        <>
+          <p className="form-error">Download a backup first, in case you want the old plan back.</p>
+          <BackupButton db={db} />
+        </>
+      )}
     </>
   )
 }

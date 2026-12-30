@@ -57,6 +57,8 @@ export interface CustomLesson {
   title: string
   minutes: number
   instruction: string
+  /** Set when this was not finished on an earlier day and shifted here to pick from. */
+  carriedFrom?: DateText
 }
 
 /** A parent's change to one daily block on one date. */
@@ -116,6 +118,7 @@ export interface Lesson {
   minutes: number
   instruction: string
   source: 'daily' | 'custom'
+  carriedFrom?: DateText
 }
 
 export interface HoursEntry {
@@ -125,4 +128,13 @@ export interface HoursEntry {
   note: string
   core: boolean
   atHome: boolean
+}
+
+/** A finished lesson. The lesson's details are kept, so old records outlast plan changes. */
+export interface DoneMark {
+  date: DateText
+  lessonId: string
+  subject?: string
+  title?: string
+  minutes?: number
 }
