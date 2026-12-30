@@ -1,0 +1,21 @@
+# Private family data and settings: never commit these
+plan-data.json
+*.local
+.env*
+!.env.example
+
+# Service account keys must never exist here, but block them just in case
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Backups and exports downloaded from the site
+*backup*.json
+*.csv
+
+# Built files and tools
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
