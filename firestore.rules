@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ---- Who is asking ----
+    function signedIn() { return request.auth != null; }
+    function memberPath() { return /databases/$(db)/documents/members/$(request.auth.uid); }
+    function isMember() { return signedIn() && exists(memberPath()); }
+    function hasRole(r) { return isMember() && get(memberPath()).data.role == r; }
+
+    // ---- Field checks ----
+    function isDate(d) {
+      return d is string && d.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+
+    function validCompletion(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['date', 'lessonId', 'studentId', 'doneAt'])
+        && d.keys().hasAll(['date', 'lessonId', 'studentId', 'doneAt'])
+        && isDate(d.date)
+        && d.lessonId is string && d.lessonId.size() > 0 && d.lessonId.size() <= 100
+        && d.studentId is string && d.studentId.size() > 0 && d.studentId.size() <= 128
+        && d.doneAt is timestamp
+        && id == d.date + '_' + d.lessonId;
+    }
+
+    function validJournal(date) {
+      let d = request.resource.data;
+      return isDate(date)
+        && d.keys().hasOnly(['text', 'updatedAt'])
+        && d.keys().hasAll(['text', 'updatedAt'])
+        && d.text is string && d.text.size() < 2000
+        && d.updatedAt is timestamp;
+    }
+
+    function validHours() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['date', 'subject', 'minutes', 'note', 'core', 'atHome'])
+        && d.keys().hasAll(['date', 'subject', 'minutes', 'note', 'core', 'atHome'])
+        && isDate(d.date)
+        && d.subject is string && d.subject.size() > 0 && d.subject.size() <= 60
+        && d.minutes is int && d.minutes > 0 && d.minutes <= 1440
+        && d.note is string && d.note.size() <= 1000
+        && d.core is bool
+        && d.atHome is bool;
+    }
+
+    function isPlanCollection(name) {
+      return name in ['settings', 'dailyBlocks', 'weeks', 'daysOff', 'events',
+        'customLessons', 'overrides', 'links', 'projects'];
+    }
+
+    // ---- Roles: made by hand in the Firebase console, never from the site ----
+    match /members/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // ---- Done marks ----
+    match /completions/{id} {
+      allow read: if hasRole('parent')
+        || (hasRole('student') && resource.data.studentId == request.auth.uid);
+      allow create: if validCompletion(id)
+        && (hasRole('parent')
+          || (hasRole('student')
+            && request.resource.data.studentId == request.auth.uid
+            && request.resource.data.doneAt == request.time));
+      allow update: if validCompletion(id)
+        && (hasRole('parent')
+          || (hasRole('student')
+            && resource.data.studentId == request.auth.uid
+            && request.resource.data.studentId == request.auth.uid
+            && request.resource.data.doneAt == request.time));
+      allow delete: if hasRole('parent')
+        || (hasRole('student') && resource.data.studentId == request.auth.uid);
+    }
+
+    // ---- Journal notes ----
+    match /journal/{date} {
+      allow read: if isMember();
+      allow create, update: if validJournal(date)
+        && (hasRole('parent')
+          || (hasRole('student') && request.resource.data.updatedAt == request.time));
+      allow delete: if hasRole('parent');
+    }
+
+    // ---- Hours: parents only ----
+    match /hoursLog/{id} {
+      allow read, delete: if hasRole('parent');
+      allow create, update: if hasRole('parent') && validHours();
+    }
+
+    // ---- The plan: the family reads, parents change ----
+    match /{collection}/{id} {
+      allow read: if isPlanCollection(collection) && isMember();
+      allow write: if isPlanCollection(collection) && hasRole('parent');
+    }
+
+    // Anything not listed above is denied.
+  }
+}
