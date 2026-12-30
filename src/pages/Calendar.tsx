@@ -60,9 +60,9 @@ export function Calendar({ plan, today }: { plan: Plan; today: DateText }) {
                   to={`/day/${date}`}
                   className={`day day-${kind}`}
                   aria-current={date === today ? 'date' : undefined}
-                  aria-label={`${longDate(date)}. ${word}.`}
                 >
-                  <span className="day-number">
+                  <span className="sr-only">{longDate(date)}: </span>
+                  <span className="day-number" aria-hidden="true">
                     <span className="day-weekday">{WEEKDAYS[weekdayOf(date)]?.slice(0, 3)} </span>
                     {Number(date.slice(8))}
                   </span>

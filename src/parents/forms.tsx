@@ -91,7 +91,7 @@ export function ItemForm(props: ItemFormProps) {
 
   return (
     <form className="card item-form" onSubmit={submit}>
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {fields.map((field) => {
         const value = initial[field.key]
         if (field.type === 'check') {

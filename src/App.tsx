@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
 import { backend, type Backend } from './firebase'
 import type { Member } from './live/useDayRecords'
+import { useOnline } from './live/useOnline'
 import { usePlan, type LivePlan } from './live/usePlan'
 import { useToday } from './live/useToday'
 import { Calendar } from './pages/Calendar'
@@ -95,6 +96,7 @@ interface SiteProps {
 function Site({ member, onSignOut }: SiteProps) {
   const { db, role } = member
   const live = usePlan(db)
+  const online = useOnline()
 
   function confirmSignOut() {
     // The iPad is meant to stay signed in, so a stray tap should not sign it out.
@@ -119,6 +121,13 @@ function Site({ member, onSignOut }: SiteProps) {
           <ReadSwitch />
         </div>
       </header>
+      <div role="status">
+        {!online && (
+          <p className="offline">
+            No internet right now. Keep this page open. It will catch up when the internet is back.
+          </p>
+        )}
+      </div>
       <PageFrame>
         <Routes>
           {role === 'parent' && (
