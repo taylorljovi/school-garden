@@ -47,15 +47,20 @@ export async function savePlan(db: Firestore, checked: CheckResult): Promise<voi
   batch.set(doc(db, 'settings', 'main'), plan.settings)
 
   for (const list of included) {
+    const saved = await getDocsFromServer(collection(db, list))
+    const savedHeights = new Map(saved.docs.map((entry) => [entry.id, entry.data().heights]))
     const keep = new Set<string>()
-    for (const { id, ...data } of plan[list]) {
+    for (const item of plan[list]) {
+      const { id, ...data } = item
       keep.add(id)
-      batch.set(doc(db, list, id), data)
+      // Plant heights are a family record, so they carry over to the new plan.
+      const extra =
+        'heights' in item ? { heights: { ...savedHeights.get(id), ...item.heights } } : {}
+      batch.set(doc(db, list, id), { ...data, ...extra })
       changes += 1
     }
-    const saved = await getDocsFromServer(collection(db, list))
     for (const entry of saved.docs) {
-      if (keep.has(entry.id)) continue
+      if (keep.has(entry.id) || Object.keys(savedHeights.get(entry.id) ?? {}).length > 0) continue
       batch.delete(entry.ref)
       changes += 1
     }

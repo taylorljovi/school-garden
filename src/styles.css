@@ -223,6 +223,482 @@ td {
   text-align: left;
 }
 
+a {
+  color: var(--pink);
+  font-weight: 700;
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+a.button:not(.button-quiet) {
+  color: #ffffff;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page:focus {
+  outline: none;
+}
+
+.site-title {
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+}
+
+textarea,
+select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Today */
+
+.day-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.day-top > :first-child {
+  justify-self: start;
+}
+
+.day-top > :last-child {
+  justify-self: end;
+}
+
+.day-top h1 {
+  font-size: 2.25rem;
+  text-align: center;
+}
+
+.day-tag {
+  font-weight: 700;
+  text-align: center;
+}
+
+.day-tag a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+}
+
+.garden-strip {
+  display: flex;
+  justify-content: space-around;
+  padding: 1rem 1rem 0;
+  border-bottom: 14px solid var(--history);
+  border-radius: var(--radius-card);
+  background: var(--pink-pale);
+}
+
+.plant {
+  flex: 0 1 60px;
+  min-width: 0;
+}
+
+.bloom {
+  transform-origin: 30px 26px;
+  animation: bloom 0.5s ease-out;
+}
+
+@keyframes bloom {
+  from {
+    transform: scale(0);
+  }
+}
+
+.lessons,
+.card-list,
+.link-list,
+.plain-list,
+.subject-buttons,
+.height-list,
+.month-days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card .plain-list,
+.card .height-list {
+  padding-left: 0;
+}
+
+.lessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+
+.lesson {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.tile {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  align-self: start;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 18px;
+  background: var(--subject);
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.tile strong {
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  font-weight: 600;
+}
+
+.lesson-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lesson h2 {
+  color: var(--subject);
+}
+
+.help {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.lesson .button-row {
+  grid-column: 1 / -1;
+}
+
+.lesson .button {
+  flex: 1 1 auto;
+  padding-inline: 1rem;
+}
+
+.done-button {
+  border-color: var(--subject);
+  background: var(--card);
+  color: var(--subject);
+}
+
+.done-button[aria-pressed='true'] {
+  background: var(--subject);
+  color: #ffffff;
+}
+
+.done-mark {
+  align-self: center;
+  color: var(--subject);
+  font-weight: 700;
+}
+
+.big-day,
+.no-school {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem;
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+
+.big-day {
+  background: var(--pink);
+  color: #ffffff;
+}
+
+.big-day :focus-visible {
+  outline-color: #ffffff;
+}
+
+.big-day h2,
+.no-school h2 {
+  font-size: 2.25rem;
+}
+
+.big-day-tag {
+  padding: 0.25rem 1.25rem;
+  border-radius: 999px;
+  background: var(--pink-pale);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.no-school {
+  background: var(--pink-pale);
+}
+
+.sun {
+  width: 6rem;
+  height: 6rem;
+  border: 10px dotted var(--history);
+  border-radius: 50%;
+  background: var(--flower-center);
+  background-clip: content-box;
+  padding: 6px;
+}
+
+.note {
+  justify-items: stretch;
+}
+
+.note .button-row {
+  align-items: center;
+}
+
+/* Calendar */
+
+.weekday-row,
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.weekday-row {
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.day {
+  display: grid;
+  align-content: space-between;
+  height: 100%;
+  min-height: 6.5rem;
+  padding: 0.5rem;
+  border: 2px solid var(--pink-pale);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 400;
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+.day-number {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.day-weekday {
+  display: none;
+}
+
+.day-off {
+  background: var(--pink-pale);
+}
+
+.day-big {
+  border-color: var(--pink);
+  background: var(--pink);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.day[aria-current='date'] {
+  border: 5px solid var(--ink);
+}
+
+.plain-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Subjects */
+
+.subject-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.subject-buttons a {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  padding: 1rem;
+  border-radius: var(--radius-card);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.stack-wide,
+.card-list,
+.link-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.card-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+
+.card-list .card {
+  align-content: start;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.9rem;
+  border-radius: 999px;
+  background: var(--pink-pale);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.link-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.link-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 46px;
+  color: var(--subject);
+}
+
+.height-graph {
+  width: 100%;
+  max-width: 40rem;
+}
+
+.height-graph text {
+  fill: var(--ink);
+  font-size: 20px;
+}
+
+.grid-line {
+  stroke: var(--pink-pale);
+  stroke-width: 2;
+}
+
+.height-line {
+  fill: none;
+  stroke: var(--science);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.height-dot {
+  fill: var(--science);
+  stroke: var(--card);
+  stroke-width: 3;
+}
+
+form.button-row {
+  align-items: end;
+}
+
+.height-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.height-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 1000px) {
+  .site-title {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    padding: 0.5rem;
+  }
+
+  .site-header a {
+    padding-inline: 0.9rem;
+  }
+
+  .day-top {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .day-top h1 {
+    grid-column: 1 / -1;
+    order: -1;
+    font-size: 2rem;
+  }
+
+  /* On a phone the month is a list, so the words stay large. */
+  .weekday-row {
+    display: none;
+  }
+
+  .month-days {
+    grid-template-columns: 1fr;
+  }
+
+  .month-days li {
+    grid-column: auto !important;
+  }
+
+  .day {
+    grid-template-columns: 6rem 1fr;
+    align-items: center;
+    min-height: 52px;
+  }
+
+  .day-weekday {
+    display: inline;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,5 +1,5 @@
 import { isDateText } from './dates'
-import type { Plan } from './types'
+import type { Plan, PlantHeight } from './types'
 
 export const PLAN_LISTS = [
   'dailyBlocks',
@@ -126,6 +126,19 @@ class Reader {
   unused(): string[] {
     return Object.keys(this.item).filter((key) => !this.used.has(key))
   }
+}
+
+/** Keeps good plant heights and skips anything else. */
+function readHeights(raw: Item): Record<string, PlantHeight> {
+  const heights: Record<string, PlantHeight> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (!isItem(value)) continue
+    const { date, plant, inches } = value
+    if (isDateText(date) && typeof plant === 'string' && typeof inches === 'number') {
+      heights[key] = { date, plant, inches }
+    }
+  }
+  return heights
 }
 
 export function checkPlan(raw: unknown): CheckResult {
@@ -327,6 +340,7 @@ export function checkPlan(raw: unknown): CheckResult {
           id: id as 'garden' | 'burgerLab',
           title: r.text('title'),
           content: r.group('content', {}),
+          heights: readHeights(r.group('heights', {})),
         }
       },
     ),

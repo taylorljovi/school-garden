@@ -42,9 +42,40 @@ export function todayIn(timeZone: string, now: Date = new Date()): DateText {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-/** For example "Tuesday, March 4, 2031". */
-export function longDate(date: DateText): string {
-  return new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(
+function format(date: DateText, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(
     toDayNumber(date) * DAY_MS,
   )
+}
+
+/** For example "Tuesday, March 4, 2031". */
+export function longDate(date: DateText): string {
+  return format(date, { dateStyle: 'full' })
+}
+
+/** For example "Tuesday, March 4". */
+export function dayName(date: DateText): string {
+  return format(date, { weekday: 'long', month: 'long', day: 'numeric' })
+}
+
+/** For example "Mar 4", or "Mar 4 – Mar 7" for a range. */
+export function shortDate(start: DateText, end: DateText = start): string {
+  const text = (date: DateText) => format(date, { month: 'short', day: 'numeric' })
+  return end === start ? text(start) : `${text(start)} – ${text(end)}`
+}
+
+/** For example "March 2031", from "2031-03". */
+export function monthName(month: string): string {
+  return format(`${month}-01`, { month: 'long', year: 'numeric' })
+}
+
+export function addMonths(month: string, count: number): string {
+  const [year = 0, number = 1] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7)
+}
+
+export function daysInMonth(month: string): DateText[] {
+  const days: DateText[] = []
+  for (let d = `${month}-01`; d.startsWith(month); d = addDays(d, 1)) days.push(d)
+  return days
 }

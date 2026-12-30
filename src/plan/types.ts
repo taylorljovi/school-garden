@@ -85,6 +85,14 @@ export interface Project {
   title: string
   /** Extra project content, such as a comparison table. */
   content: Record<string, unknown>
+  /** Plant heights the parents typed in. An import never removes these. */
+  heights: Record<string, PlantHeight>
+}
+
+export interface PlantHeight {
+  date: DateText
+  plant: string
+  inches: number
 }
 
 export interface Plan {
